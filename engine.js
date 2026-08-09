@@ -1,14 +1,14 @@
 /* ---------------------------------------------------------------------
-   mehrotra.tech — left-pane art engine.
+   mehrotra.tech, the front door's full-bleed art engine.
 
-   ~26 small mathematical pieces share one canvas. Each paints points in
-   a unit square; a gentle per-frame fade means the previous piece
-   dissolves INTO the next — the morph is the mechanism, not an effect.
-   A shuffled playlist advances every ~70s → a ~30-minute cycle that
-   never repeats its order.
+   Six small mathematical scenes share one canvas behind the whole page.
+   Each paints points across a shared coordinate frame; a gentle
+   per-frame fade means the previous scene dissolves into the next, so
+   the morph is the mechanism, not an effect. A shuffled playlist
+   advances every 30s and never repeats a scene back to back.
 
-   Debug/preview a piece:  https://mehrotra.tech/?scene=phyllotaxis
-   Tune overall intensity: CANVAS opacity in index.html + ALPHA below.
+   Debug/preview a scene: https://mehrotra.tech/?scene=superformula
+   Tune overall intensity: CANVAS opacity in index.html + QUIET below.
    --------------------------------------------------------------------- */
 (function () {
   var c = document.getElementById('drift');
@@ -158,7 +158,7 @@
     init: function (st) { st.x = 0.2; st.y = 0.2; },
     step: function (st, t, n) {
       var a = t * 2.2e-5;
-      var cx = 0.4 * Math.cos(a), cy = 0.4 * Math.sin(a);
+      var cx = 0.22 * Math.cos(a), cy = 0.22 * Math.sin(a);
       for (var i = 0; i < n; i++) {
         var wx = st.x - cx, wy = st.y - cy;
         var mod = Math.pow(wx * wx + wy * wy, 0.25);
@@ -173,7 +173,7 @@
 
   // ---- Levy C curve, generalised: the fold angle drifts off 45 degrees ----
   scene('levy-dragon', {
-    n: 2400, fade: 0.005, alpha: 0.3, col: HUES.growth,
+    n: 2400, fade: 0.0035, alpha: 0.55, col: HUES.growth,
     init: function (st) { st.x = 0; st.y = 0; },
     step: function (st, t, n) {
       var th = Math.PI / 4 + 0.34 * Math.sin(t * 6e-6);
@@ -224,11 +224,17 @@
       for (var i = 0; i < 700; i++) {
         st.p.push([(Math.random() * 2 - 1) * 1.2, (Math.random() * 2 - 1) * 1.2]);
       }
+      st.off = 0;
     },
     step: function (st, t, n) {
       var z = t * 4e-5, e = 0.02, sc = 1.7;
-      for (var i = 0; i < n; i++) {
-        var q = st.p[i % st.p.length];
+      var len = st.p.length, m = Math.min(n, len);
+      // a rotating start offset, not i % len: at full budget m === len and
+      // every particle advances exactly once; when the morph shrinks the
+      // budget, the offset walks the array so no particle is skipped for
+      // long and none is ever advanced twice inside one frame
+      for (var i = 0; i < m; i++) {
+        var q = st.p[(st.off + i) % len];
         // curl of a scalar noise field: (dN/dy, -dN/dx), so the flow
         // never compresses and particles never pile into a point
         var nx = (vnoise((q[0] + e) * sc + z, q[1] * sc) - vnoise((q[0] - e) * sc + z, q[1] * sc)) / (2 * e);
@@ -239,18 +245,20 @@
         }
         put(q[0], q[1]);
       }
+      st.off = (st.off + m) % len;
     },
   });
 
   // ---- Kuramoto: coupled phase oscillators finding each other ----
   scene('kuramoto', {
-    n: 1200, fade: 0.011, alpha: 0.38, col: HUES.sea,
+    n: 1200, fade: 0.0045, alpha: 0.75, col: HUES.sea,
     init: function (st) {
       st.th = []; st.w = [];
       for (var i = 0; i < 600; i++) {
         st.th.push(Math.random() * TAU);
         st.w.push(0.4 + Math.random() * 1.6);
       }
+      st.off = 0;
     },
     step: function (st, t, n) {
       var N = st.th.length;
@@ -260,12 +268,17 @@
       var r = Math.sqrt(sx * sx + sy * sy) / N, psi = Math.atan2(sy, sx);
       // coupling sweeps up and down through the synchronisation threshold
       var K = 1.6 + 1.5 * Math.sin(t * 5e-6);
-      for (var i = 0; i < n; i++) {
-        var k = i % N;
+      // rotating start offset, see curl-noise: keeps every oscillator to
+      // exactly one advance per frame at full budget, and to at most one
+      // even when the morph's smaller budget spreads across several frames
+      var m = Math.min(n, N);
+      for (var i = 0; i < m; i++) {
+        var k = (st.off + i) % N;
         st.th[k] += (st.w[k] + K * r * Math.sin(psi - st.th[k])) * 0.004;
         var rad = 0.25 + 1.0 * (k / N);
         put(rad * Math.cos(st.th[k]), rad * Math.sin(st.th[k]));
       }
+      st.off = (st.off + m) % N;
     },
   });
 
