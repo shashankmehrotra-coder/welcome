@@ -152,8 +152,10 @@
         var t2 = Math.pow(Math.abs(Math.sin(q)), n3);
         var r = Math.pow(t1 + t2, -1 / n1);
         if (!ok(r)) continue;
-        // the radius runs away as n1 approaches 0, so hold it in frame
-        r = Math.min(r, 3.2) * 0.34;
+        // the radius runs away as n1 approaches 0, so hold it in frame.
+        // Cap and gain are set together: the cap is what the gain can
+        // multiply up to 1.49 without meeting put()'s clip at 1.45.
+        r = Math.min(r, 1.25) * 1.19;
         put(r * Math.cos(st.phi), r * Math.sin(st.phi));
       }
     },
@@ -173,7 +175,7 @@
         if (Math.random() < 0.5) ang += Math.PI;
         st.x = mod * Math.cos(ang); st.y = mod * Math.sin(ang);
         if (!ok(st.x) || !ok(st.y)) { st.x = 0.2; st.y = 0.2; continue; }
-        put(st.x * 0.66, st.y * 0.66);
+        put(st.x * 1.16, st.y * 1.16);
       }
     },
   });
@@ -199,7 +201,7 @@
           st.y = -sa * x + ca * y + sa;
         }
         if (!ok(st.x) || !ok(st.y)) { st.x = 0; st.y = 0; continue; }
-        put((st.x - 0.5) * 1.5, (st.y - 0.28) * 1.5);
+        put((st.x - 0.5) * 1.24, (st.y - 0.28) * 1.24);
       }
     },
   });
@@ -215,9 +217,9 @@
       for (var i = 0; i < n; i++) {
         st.u += 0.0035;
         var rr = 2 + Math.cos(q * st.u);
-        var x = rr * Math.cos(p * st.u) / 3;
-        var y = rr * Math.sin(p * st.u) / 3;
-        var z = Math.sin(q * st.u) / 3;
+        var x = rr * Math.cos(p * st.u) / 2.3;
+        var y = rr * Math.sin(p * st.u) / 2.3;
+        var z = Math.sin(q * st.u) / 2.3;
         put(x * cy + z * sy, y);
       }
     },
