@@ -18,13 +18,15 @@
   var ctx = c.getContext('2d');
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // standalone: the figure owns the whole screen
-  var CX = c.width / 2, CY = c.height * 0.47, SC = Math.min(c.width, c.height) * 0.30;
+  // standalone: the figure owns the whole screen, and sits in the middle
+  // of it. The old 0.47 lifted the figure to clear a caption in the
+  // left-pane original; full-bleed that just reads as misaligned.
+  var CX = c.width / 2, CY = c.height * 0.5, SC = Math.min(c.width, c.height) * 0.34;
 
   var TAU = Math.PI * 2, GA = Math.PI * (3 - Math.sqrt(5)); // golden angle
 
   // Everything breathes under a tide: a slow swell of presence and
-  // retreat, with a rare, brief lift — the splash. Never loud.
+  // retreat, with a rare, brief lift, the splash. Never loud.
   var QUIET = 0.72;               // master intensity (was effectively 1.0)
   var swellUntil = 0, nextSwell = 12000 + Math.random() * 60000;
   function tide(t) {
@@ -41,7 +43,7 @@
   // its scale breathes unevenly, and a slow sinusoidal warp bends every
   // piece out of its square/circular frame. Recomputed once per frame.
   var fCX = CX, fCY = CY, fSX = SC, fSY = SC, fCos = 1, fSin = 0, wp1 = 0, wp2 = 0;
-  var WARP = 0.05; // gentle — a strong or fast-moving warp smears fine structure
+  var WARP = 0.05; // gentle, a strong or fast-moving warp smears fine structure
   // the fade region is the whole canvas. It used to be a square of side
   // SC*5.2 centred on the figure, inherited from the left-pane original
   // where the canvas was the pane. Full-bleed that square is TALLER than
@@ -56,8 +58,12 @@
   var FR = [0, 0, c.width, c.height], fc = 0;
   ctx.fillStyle = '#0d0d0c'; ctx.fillRect(FR[0], FR[1], FR[2], FR[3]);
   function frameTransform(t) {
-    fCX = CX + (0.28 * Math.sin(t * 2.1e-5) + 0.15 * Math.sin(t * 0.9e-5 + 2.4)) * SC;
-    fCY = CY + (0.20 * Math.sin(t * 1.6e-5 + 1.1) + 0.28 * Math.sin(t * 0.6e-5 + 4)) * SC;
+    // The drift used to reach 0.43*SC across and 0.48*SC down, about 120px
+    // each way, which in a pane read as life and full-bleed reads as the
+    // figure being off-centre. Kept, but an order of magnitude smaller: it
+    // should be felt over minutes, not seen.
+    fCX = CX + (0.035 * Math.sin(t * 2.1e-5) + 0.02 * Math.sin(t * 0.9e-5 + 2.4)) * SC;
+    fCY = CY + (0.025 * Math.sin(t * 1.6e-5 + 1.1) + 0.03 * Math.sin(t * 0.6e-5 + 4)) * SC;
     var br = 1 + 0.14 * Math.sin(t * 1.4e-5 + 0.7);
     fSX = SC * br * (1 + 0.10 * Math.sin(t * 1.9e-5));
     fSY = SC * br * (1 - 0.10 * Math.sin(t * 1.9e-5));
@@ -67,11 +73,11 @@
   }
   // Color by POSITION, not by time: the family ramp is wrapped around
   // the figure as an angular gradient (12 interpolated stops), so each
-  // region of the figure holds its own stable hue — all four tones are
+  // region of the figure holds its own stable hue, all four tones are
   // visible at once and never wash into each other. The whole wheel
   // rotates once every ~4 minutes so the mapping stays alive.
   var pal12 = [], palIdx = -1, INV_TAU = 1 / TAU, rotOff = 0;
-  // NO interpolation — blended stops are what made hues bleed. Six flat,
+  // NO interpolation, blended stops are what made hues bleed. Six flat,
   // hard-edged bands: adjacent regions jump to a clearly different color.
   function buildPal(cols, alpha, t) {
     pal12.length = 0;
@@ -108,12 +114,12 @@
 
   /* ---------------- scenes: {n: points/frame, fade, alpha, init, step} */
   var SCENES = {};
-  // Contrasting family palettes — saturated enough to read as color on the
+  // Contrasting family palettes, saturated enough to read as color on the
   // dark ground, still far from neon. Each family is a 4-tone ramp; the
   // frame color glides smoothly through it (~30s for a full tour), so the
-  // figure's newest strokes differ in hue from its fading older ones —
+  // figure's newest strokes differ in hue from its fading older ones,
   // layered color, never a speckled mud.
-  // Six tones per family spanning the whole wheel — wrapped around the
+  // Six tones per family spanning the whole wheel, wrapped around the
   // figure as an angular gradient, adjacent regions land on genuinely
   // different hues, so structure reads by color instead of bleeding.
   // Each family leads with its own character tone.
@@ -127,6 +133,20 @@
     sea:     ['65,185,215', '60,125,235', '145,100,230','85,215,170',  '225,195,75', '230,120,85'],  // sea-led
   };
   var DESC = {
+    'phyllotaxis': 'phyllotaxis, the angle a sunflower uses to never overlap a seed',
+    'fern': 'Barnsley fern, four rules and a coin, breathing in a light wind',
+    'tree': 'a recursive canopy, regrown from the root every frame',
+    'moire': 'two lattices turning against each other, and the beat between them',
+    'ripples': 'three sources interfering, drawn only where the crests agree',
+    'ulam-spiral': 'the primes on a square spiral, refusing to be random',
+    'okinawa-wave': 'the sea in layers, and the foam that lifts off a crest',
+    'raked-gravel': 'raked gravel, the furrows bowing around three stones',
+    'bamboo': 'bamboo, rooted still and loose at the tip',
+    'koi': 'koi, circling under the surface',
+    'blossom': 'blossom, falling and fluttering sideways as it goes',
+    'cairn': 'a balanced cairn, breathing at its joints',
+    'rain-rings': 'rain on a pond, each ring thinning as it widens',
+    'clifford': 'Clifford attractor, a folded sheet dense along its creases',
     'superformula': 'superformula, one equation for starfish, petals and shells',
     'julia-drift': 'Julia set, drawn backwards, its constant circling the plane',
     'levy-dragon': 'Levy C curve, one angle away from a dragon',
@@ -291,6 +311,330 @@
     },
   });
 
+  /* ---- ported from peaceful-easy-viewing, the site's original engine ---- */
+
+  scene('phyllotaxis', {
+    n: 780, fade: 0.02, alpha: 0.34, col: HUES.growth,
+    init: function () {},
+    step: function (st, t, n) {
+      var alpha = GA + 0.016 * Math.sin(t * 37e-6);
+      for (var i = 0; i < n; i++) {
+        var r = Math.sqrt(i / n) * 1.25, a = i * alpha + t * 1e-5;
+        put(r * Math.cos(a), r * Math.sin(a));
+      }
+    },
+  });
+
+  scene('fern', {
+    n: 2400, fade: 0.006, alpha: 0.26, col: HUES.growth,
+    init: function (st) { st.x = 0; st.y = 0; },
+    step: function (st, t, n) {
+      var sway = 0.02 * Math.sin(t * 4e-5);
+      for (var i = 0; i < n; i++) {
+        var r = Math.random(), x = st.x, y = st.y, nx, ny;
+        if (r < 0.01)      { nx = 0; ny = 0.16 * y; }
+        else if (r < 0.86) { nx = (0.85 + sway) * x + 0.04 * y; ny = -0.04 * x + (0.85 - sway) * y + 1.6; }
+        else if (r < 0.93) { nx = 0.2 * x - 0.26 * y; ny = 0.23 * x + 0.22 * y + 1.6; }
+        else               { nx = -0.15 * x + 0.28 * y; ny = 0.26 * x + 0.24 * y + 0.44; }
+        st.x = nx; st.y = ny;
+        put(nx * 0.46, 1.2 - ny * 0.24);
+      }
+    },
+  });
+
+  scene('tree', {
+    n: 600, fade: 0.03, alpha: 0.34, col: HUES.growth,
+    init: function () {},
+    step: function (st, t, n) {
+      var spread = 0.5 + 0.14 * Math.sin(t * 5e-5), lean = 0.06 * Math.sin(t * 3e-5);
+      for (var i = 0; i < n; i++) {
+        var x = 0, y = 1.62, ang = -Math.PI / 2 + lean, len = 0.86;
+        var depth = 2 + Math.floor(Math.random() * 7);
+        for (var d2 = 0; d2 < depth; d2++) {
+          x += Math.cos(ang) * len; y += Math.sin(ang) * len;
+          ang += (Math.random() < 0.5 ? -1 : 1) * spread * (0.75 + Math.random() * 0.5);
+          len *= 0.62;
+        }
+        put(x, y);
+      }
+    },
+  });
+
+  scene('moire', {
+    n: 900, fade: 0.025, alpha: 0.38, col: HUES.wavefam,
+    init: function () {},
+    step: function (st, t) {
+      for (var g = 0; g < 2; g++) {
+        var rot = t * (g ? 4.1e-5 : 4.35e-5);
+        for (var ring = 1; ring <= 11; ring++) {
+          var R = ring / 11 * 1.3;
+          var k = 5 + ring * 3;
+          for (var j = 0; j < k; j++) {
+            var a = j / k * TAU + rot;
+            put(R * Math.cos(a), R * Math.sin(a));
+          }
+        }
+      }
+    },
+  });
+
+  scene('ripples', {
+    n: 2600, fade: 0.016, alpha: 0.36, col: HUES.wavefam,
+    init: function () {},
+    step: function (st, t, n) {
+      var s = [], k;
+      for (k = 0; k < 3; k++) {
+        var a = t * 3e-5 + k * TAU / 3;
+        s.push([0.5 * Math.cos(a * (k + 1) / 2), 0.5 * Math.sin(a)]);
+      }
+      for (var i = 0; i < n; i++) {
+        var x = Math.random() * 2.6 - 1.3, y = Math.random() * 2.6 - 1.3;
+        var h = 0;
+        for (k = 0; k < 3; k++) {
+          var dx = x - s[k][0], dy = y - s[k][1];
+          h += Math.sin(Math.sqrt(dx * dx + dy * dy) * 20 - t * 15e-4);
+        }
+        if (h > 1.2) put(x, y);
+      }
+    },
+  });
+
+  scene('ulam-spiral', {
+    n: 900, fade: 0.015, alpha: 0.3, col: HUES.wavefam,
+    init: function (st) {
+      // primes on a square spiral. Built once: the sieve is the cheap part,
+      // the spiral walk is what costs, and both happen off the frame clock.
+      var N = 9409, x = 0, y = 0, dx = 1, dy = 0, steps = 1, done = 0, leg = 0;
+      var sieve = new Uint8Array(N + 1);
+      st.pts = [];
+      for (var i = 2; i * i <= N; i++) if (!sieve[i]) for (var j = i * i; j <= N; j += i) sieve[j] = 1;
+      for (i = 1; i <= N; i++) {
+        if (i > 1 && !sieve[i]) st.pts.push([x / 42, y / 42]);
+        x += dx; y += dy; done++;
+        if (done === steps) { done = 0; leg++; var tmp = dx; dx = -dy; dy = tmp; if (leg % 2 === 0) steps++; }
+      }
+    },
+    step: function (st, t, n) {
+      var rot = t * 2.2e-5, c2 = Math.cos(rot), s2 = Math.sin(rot);
+      for (var i = 0; i < n; i++) {
+        var p = st.pts[(Math.random() * st.pts.length) | 0];
+        put(p[0] * c2 - p[1] * s2, p[0] * s2 + p[1] * c2);
+      }
+    },
+  });
+
+  scene('okinawa-wave', {
+    n: 950, fade: 0.014, alpha: 0.34, col: HUES.sea,
+    init: function () {},
+    step: function (st, t, n) {
+      function surface(x) {
+        return 0.16 * Math.sin(2.1 * x + t * 1.1e-4)
+             + 0.07 * Math.sin(4.7 * x - t * 8e-5 + 1.7)
+             + 0.035 * Math.sin(9.3 * x + t * 1.5e-4 + 0.6);
+      }
+      for (var i = 0; i < n; i++) {
+        var x = Math.random() * 2.6 - 1.3;
+        var depth = Math.pow(Math.random(), 2.6) * 1.0;
+        put(x, -0.55 + surface(x) + depth);
+      }
+      var xc = ((t * 1.1e-4 * -1 / 2.1) % 3) + 1.05;
+      if (xc > -1.3 && xc < 1.3 && Math.random() < 0.13) {
+        for (var f = 0; f < 5; f++) {
+          var fx = xc + (Math.random() - 0.5) * 0.16;
+          put(fx, -0.55 + surface(fx) - Math.random() * 0.14 - 0.02);
+        }
+      }
+    },
+  });
+
+  /* ---- new: the garden set ---------------------------------------------
+     Written for the front door rather than ported. The register is a dry
+     garden: raked gravel, a few stones, bamboo, water, blossom. They pair
+     with the soundtrack, which is koto and water rather than synth.        */
+
+  // ---- raked gravel: concentric rake lines bending around two stones ----
+  scene('raked-gravel', {
+    n: 2600, fade: 0.01, alpha: 0.3, col: HUES.field,
+    init: function (st) {
+      st.stones = [[-0.42, 0.22, 0.2], [0.46, -0.3, 0.15], [0.05, 0.55, 0.1]];
+    },
+    step: function (st, t, n) {
+      var drift = t * 1.2e-5;
+      for (var i = 0; i < n; i++) {
+        // a point on one of ~22 parallel rake furrows, then pushed aside by
+        // each stone so the furrows bow around it the way raked sand does
+        var band = ((Math.random() * 22) | 0) / 22 * 2.6 - 1.3;
+        var x = Math.random() * 2.6 - 1.3;
+        var y = band + 0.03 * Math.sin(x * 3 + drift);
+        for (var s2 = 0; s2 < st.stones.length; s2++) {
+          var sx = st.stones[s2][0], sy = st.stones[s2][1], sr = st.stones[s2][2];
+          var dx = x - sx, dy = y - sy, d = Math.sqrt(dx * dx + dy * dy);
+          if (d < sr * 3.2) {
+            var push = (sr * 3.2 - d) * 0.75;
+            y += (dy / (d + 1e-4)) * push;
+          }
+        }
+        put(x, y);
+      }
+      // the stones themselves, dense and dark-edged
+      for (var k = 0; k < st.stones.length; k++) {
+        var st2 = st.stones[k];
+        for (var j = 0; j < 40; j++) {
+          var a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * st2[2];
+          put(st2[0] + rr * Math.cos(a) * 1.25, st2[1] + rr * Math.sin(a) * 0.8);
+        }
+      }
+    },
+  });
+
+  // ---- bamboo: culms with nodes, leaning under a slow wind ----
+  scene('bamboo', {
+    n: 1600, fade: 0.012, alpha: 0.32, col: HUES.growth,
+    init: function (st) {
+      st.culms = [];
+      for (var i = 0; i < 9; i++) {
+        st.culms.push({ x: -1.15 + i * 0.29 + (Math.random() - 0.5) * 0.1,
+                        w: 0.028 + Math.random() * 0.022,
+                        h: 0.9 + Math.random() * 0.5,
+                        ph: Math.random() * TAU });
+      }
+    },
+    step: function (st, t, n) {
+      var wind = 0.10 * Math.sin(t * 2.2e-5) + 0.04 * Math.sin(t * 5.1e-5 + 1.2);
+      for (var i = 0; i < n; i++) {
+        var c2 = st.culms[(Math.random() * st.culms.length) | 0];
+        var u = Math.random();                       // 0 root, 1 tip
+        var y = -1.3 + u * (c2.h * 2.2);
+        var bend = wind * u * u * Math.sin(c2.ph);   // tips move, roots do not
+        var x = c2.x + bend + (Math.random() - 0.5) * c2.w;
+        // nodes: a dark band every so often up the culm
+        if (Math.abs(((u * 7) % 1) - 0.5) < 0.06) {
+          put(x + (Math.random() - 0.5) * c2.w * 1.5, y);
+        }
+        put(x, y);
+      }
+    },
+  });
+
+  // ---- koi: a few bodies circling under the surface ----
+  scene('koi', {
+    n: 1400, fade: 0.011, alpha: 0.34, col: HUES.sea,
+    init: function (st) {
+      st.fish = [];
+      for (var i = 0; i < 5; i++) {
+        st.fish.push({ r: 0.5 + i * 0.2, sp: (0.6 + Math.random() * 0.7) * (i % 2 ? -1 : 1),
+                       ph: Math.random() * TAU, len: 0.3 + Math.random() * 0.16 });
+      }
+    },
+    step: function (st, t, n) {
+      for (var i = 0; i < n; i++) {
+        var f = st.fish[(Math.random() * st.fish.length) | 0];
+        var a = f.ph + t * 1.4e-5 * f.sp;
+        // position along the body, tapering to nothing at the tail
+        var u = Math.random();
+        var aa = a - u * f.len * f.sp;
+        var wob = 0.05 * Math.sin(u * 7 + t * 2e-4 * f.sp) * u;
+        var rr = f.r + wob + (Math.random() - 0.5) * 0.055 * (1 - u * 0.85);
+        put(rr * Math.cos(aa), rr * Math.sin(aa) * 0.8);
+      }
+    },
+  });
+
+  // ---- blossom: petals falling and drifting sideways ----
+  scene('blossom', {
+    n: 900, fade: 0.008, alpha: 0.36, col: HUES.curve,
+    init: function (st) {
+      st.p = [];
+      for (var i = 0; i < 420; i++) {
+        st.p.push([Math.random() * 2.6 - 1.3, Math.random() * 2.6 - 1.3,
+                   Math.random() * TAU, 0.15 + Math.random() * 0.5]);
+      }
+      st.off = 0;
+    },
+    step: function (st, t, n) {
+      var len = st.p.length, m = Math.min(n, len);
+      for (var i = 0; i < m; i++) {
+        var q = st.p[(st.off + i) % len];
+        q[2] += 0.02 + q[3] * 0.01;
+        q[1] += 0.0016 * (0.4 + q[3]);              // fall
+        q[0] += 0.0012 * Math.sin(q[2]) * (0.5 + q[3]); // flutter sideways
+        if (q[1] > 1.35) { q[1] = -1.35; q[0] = Math.random() * 2.6 - 1.3; }
+        if (q[0] > 1.35) q[0] = -1.35; else if (q[0] < -1.35) q[0] = 1.35;
+        // each petal is a short arc, not a dot
+        var pl = 0.02 + q[3] * 0.03;
+        put(q[0], q[1]);
+        put(q[0] + pl * Math.cos(q[2]), q[1] + pl * Math.sin(q[2]) * 0.6);
+      }
+      st.off = (st.off + m) % len;
+    },
+  });
+
+  // ---- stone stack: balanced cairn breathing at its joints ----
+  scene('cairn', {
+    n: 1500, fade: 0.014, alpha: 0.3, col: HUES.map,
+    init: function () {},
+    step: function (st, t, n) {
+      var stones = 7, y = -1.15;
+      var geom = [];
+      for (var s2 = 0; s2 < stones; s2++) {
+        var w = 0.52 * Math.pow(0.82, s2) + 0.03;
+        var h = 0.13 + 0.05 * Math.sin(s2 * 2.1);
+        var lean = 0.06 * Math.sin(t * 1.1e-5 + s2 * 1.3);
+        geom.push([lean * (s2 + 1) * 0.5, y + h, w, h]);
+        y += h * 2.05;
+      }
+      for (var i = 0; i < n; i++) {
+        var g = geom[(Math.random() * stones) | 0];
+        var a = Math.random() * TAU, rr = Math.sqrt(Math.random());
+        put(g[0] + Math.cos(a) * rr * g[2], g[1] + Math.sin(a) * rr * g[3]);
+      }
+    },
+  });
+
+  // ---- rain on a pond: rings expanding and fading where drops land ----
+  scene('rain-rings', {
+    n: 1800, fade: 0.02, alpha: 0.34, col: HUES.sea,
+    init: function (st) { st.rings = []; st.last = 0; },
+    step: function (st, t, n) {
+      if (t - st.last > 260) {
+        st.last = t;
+        st.rings.push([Math.random() * 2.4 - 1.2, Math.random() * 2.4 - 1.2, t]);
+        if (st.rings.length > 26) st.rings.shift();
+      }
+      var live = st.rings.length;
+      if (!live) return;
+      for (var i = 0; i < n; i++) {
+        var r2 = st.rings[(Math.random() * live) | 0];
+        var age = (t - r2[2]) * 1e-3;
+        if (age > 2.6) continue;
+        var rad = age * 0.42;
+        var a = Math.random() * TAU;
+        // the ring thins as it grows, so old rings are faint wide circles
+        var jitter = (Math.random() - 0.5) * 0.012 * (1 + age);
+        put(r2[0] + (rad + jitter) * Math.cos(a), r2[1] + (rad + jitter) * Math.sin(a) * 0.66);
+      }
+    },
+  });
+
+  // ---- clifford attractor: a folded sheet, dense where it creases ----
+  scene('clifford', {
+    n: 2600, fade: 0.004, alpha: 0.34, col: HUES.ode,
+    init: function (st) { st.x = 0.1; st.y = 0.1; },
+    step: function (st, t, n) {
+      var a = -1.4 + 0.28 * Math.sin(t * 3.1e-6);
+      var b = 1.6 + 0.22 * Math.sin(t * 2.3e-6 + 1.1);
+      var c2 = 1.0 + 0.18 * Math.sin(t * 1.7e-6 + 2.2);
+      var d = 0.7 + 0.16 * Math.sin(t * 2.9e-6 + 0.4);
+      for (var i = 0; i < n; i++) {
+        var nx = Math.sin(a * st.y) + c2 * Math.cos(a * st.x);
+        var ny = Math.sin(b * st.x) + d * Math.cos(b * st.y);
+        st.x = nx; st.y = ny;
+        if (!ok(st.x) || !ok(st.y)) { st.x = 0.1; st.y = 0.1; continue; }
+        put(st.x * 0.52, st.y * 0.52);
+      }
+    },
+  });
+
   /* ---------------- scheduler ------------------------------------------ */
   var names = Object.keys(SCENES);
   var pinned = new URLSearchParams(location.search).get('scene');
@@ -343,7 +687,7 @@
 
     // Fade by painting toward the page background (#0d0d0c), so old
     // strokes converge to exactly the color the page started with.
-    // (destination-out left stalled 8-bit alpha residue — a permanent
+    // (destination-out left stalled 8-bit alpha residue, a permanent
     // gray-brown veil of every past scene: the "dark blob".)
     ctx.fillStyle = 'rgba(13,13,12,' + Math.min(1, cur.fade * (prev && k < 1 ? 3.2 : 1)) + ')';
     ctx.fillRect(FR[0], FR[1], FR[2], FR[3]);
