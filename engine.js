@@ -42,11 +42,18 @@
   // piece out of its square/circular frame. Recomputed once per frame.
   var fCX = CX, fCY = CY, fSX = SC, fSY = SC, fCos = 1, fSin = 0, wp1 = 0, wp2 = 0;
   var WARP = 0.05; // gentle — a strong or fast-moving warp smears fine structure
-  // the fade region: everywhere the figure can reach, and nothing more.
-  // Snap it fully opaque background color ONCE — fading a transparent
+  // the fade region is the whole canvas. It used to be a square of side
+  // SC*5.2 centred on the figure, inherited from the left-pane original
+  // where the canvas was the pane. Full-bleed that square is TALLER than
+  // the viewport and NARROWER than it: about a third of the pixels it
+  // touched were off-screen, while strips down both edges were never
+  // painted at all and showed the page background through a still
+  // transparent canvas, which read as a seam. 438px per side at 2560x1080.
+  // Covering the canvas instead fixes the seam and touches fewer pixels.
+  // Snap it fully opaque background color ONCE: fading a transparent
   // canvas toward opaque stalls partway in 8-bit alpha and renders as a
-  // pale disc; fading an already-opaque region converges exactly to bg.
-  var FR = [CX - SC * 2.6, CY - SC * 2.6, SC * 5.2, SC * 5.2], fc = 0;
+  // pale disc, whereas fading an already-opaque region converges to bg.
+  var FR = [0, 0, c.width, c.height], fc = 0;
   ctx.fillStyle = '#0d0d0c'; ctx.fillRect(FR[0], FR[1], FR[2], FR[3]);
   function frameTransform(t) {
     fCX = CX + (0.28 * Math.sin(t * 2.1e-5) + 0.15 * Math.sin(t * 0.9e-5 + 2.4)) * SC;
